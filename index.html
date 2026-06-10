@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="ro">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CIFRU</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --fg: #3dff7c;
+      --fgrgb: 61, 255, 124;
+      --glow: 0 0 4px rgba(var(--fgrgb), .5);
+      --font-title: 'Press Start 2P', monospace;
+      --font-body: 'VT323', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent
+    }
+
+    html,
+    body {
+      background: #000;
+      color: var(--fg)
+    }
+
+    body {
+      font-family: var(--font-body);
+      font-size: 20px;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+      background: radial-gradient(ellipse at 50% 38%, #062712 0%, #010c04 55%, #000 100%);
+      text-shadow: var(--glow);
+    }
+
+    button, h1, .big, .slot, .key, #title, #logo, .pix, .rowc, .row, .mmrow {
+      font-family: var(--font-title);
+    }
+    .rowc, .row, .hint, .small, .panel, .term, .mgrid, .mmrow, .cgrid div {
+      font-family: var(--font-body);
+    }
+
+    canvas {
+      image-rendering: pixelated
+    }
+
+    button {
+      font-family: inherit;
+      background: transparent;
+      color: var(--fg);
+      border: 3px solid var(--fg);
+      cursor: pointer;
+      user-select: none;
+      text-shadow: inherit;
+      box-shadow: 0 0 8px rgba(var(--fgrgb), .18), inset 0 0 8px rgba(var(--fgrgb), .10);
+      transition: box-shadow .12s;
+    }
+
+    button:hover {
+      box-shadow: 0 0 14px rgba(var(--fgrgb), .45), inset 0 0 10px rgba(var(--fgrgb), .2)
+    }
+
+    button:active {
+      background: var(--fg);
+      color: #000;
+      text-shadow: none;
+      transform: scale(0.96);
+    }
+
+    .pix {
+      padding: 10px 16px;
+      font-size: 11px
+    }
+
+    .hidden {
+      display: none !important
+    }
+
+    /* ---- CRT OVERLAYS ---- */
+    #scan {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 90;
+      background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .30) 0 1px, transparent 1px 3px);
+      animation: flick 3.5s steps(3) infinite
+    }
+
+    @keyframes flick {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .92
+      }
+    }
+
+    #beam {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 110px;
+      pointer-events: none;
+      z-index: 91;
+      background: linear-gradient(180deg, transparent, rgba(var(--fgrgb), .06), transparent);
+      animation: beam 7s linear infinite
+    }
+
+    @keyframes beam {
+      from {
+        top: -20%
+      }
+
+      to {
+        top: 110%
+      }
+    }
+
+    #vig {
+      position: fixed;
+      inset: 0;
+      z-index: 92;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 40%, rgba(0, 0, 0, .75) 100%)
+    }
+
+    #fx {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 96
+    }
+
+    /* ---- BOOT ---- */
+    #boot {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 34px;
+      font-size: 18px;
+      line-height: 2.2;
+      cursor: pointer
+    }
+
+    /* ---- LAYOUT ---- */
+    #wrap {
+      width: 100%;
+      max-width: 600px;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      padding: 18px;
+      border-radius: 28px;
+      box-shadow:
+        inset 0 0 80px 20px rgba(0, 0, 0, 0.85),
+        inset 0 0 6px 1px rgba(var(--fgrgb), 0.08),
+        0 0 40px 4px rgba(var(--fgrgb), 0.12),
+        0 4px 60px rgba(0, 0, 0, 0.9);
+      position: relative;
+      z-index: 10;
+      border: 3px solid rgba(var(--fgrgb), 0.15);
+      background: radial-gradient(ellipse at 50% 40%, rgba(var(--fgrgb), 0.03) 0%, transparent 70%);
+    }
+    #wrap::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 28px;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 0%, rgba(var(--fgrgb), 0.06) 0%, transparent 50%);
+      z-index: -1;
+    }
+
+    #menu,
+    #win {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      text-align: center
+    }
+
+    #game {
+      flex: 1;
+      display: flex;
+      flex-direction: column
+    }
+
+    #main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-height: 0
+    }
+
+    #left {
+      flex: 1;
+      display: flex;
+      flex-direction: column
+    }
+
+    .view {
+      animation: fade .3s
+    }
+
+    @keyframes fade {
+      from {
+        opacity: 0;
+        transform: translateY(8px)
+      }
+    }
+
+    @media(min-width:900px) {
+      #wrap {
+        max-width: 1060px;
+        padding: 22px
+      }
+
+      #main {
+        flex-direction: row;
+        gap: 34px;
+        align-items: stretch
+      }
+
+      #left {
+        flex: 1.15
+      }
+
+      #right {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 18px
+      }
+
+      .key {
+        padding: 27px 0 !important;
+        font-size: 24px !important
+      }
+
+      .slot {
+        width: 54px !important;
+        height: 70px !important;
+        font-size: 30px !important
+      }
+
+      #slots {
+        gap: 10px !important
+      }
+
+      #screen {
+        min-height: 340px
+      }
+
+      #logo span {
+        padding: 20px 14px;
+        font-size: 46px
+      }
+
+      #lvlgrid button {
+        padding: 18px 0;
+        font-size: 14px
+      }
+    }
+
+    /* ---- MENIU ---- */
+    #logo {
+      font-size: 38px;
+      letter-spacing: 8px;
+      margin-bottom: 6px
+    }
+
+    #logo span {
+      display: inline-block;
+      border: 4px solid var(--fg);
+      padding: 14px 10px;
+      margin: 2px;
+      box-shadow: 0 0 12px rgba(var(--fgrgb), .3), inset 0 0 10px rgba(var(--fgrgb), .12);
+      animation: logoIn .5s backwards
+    }
+
+    #logo span:nth-child(1) {
+      animation-delay: .05s
+    }
+
+    #logo span:nth-child(2) {
+      animation-delay: .15s
+    }
+
+    #logo span:nth-child(3) {
+      animation-delay: .25s
+    }
+
+    #logo span:nth-child(4) {
+      animation-delay: .35s
+    }
+
+    #logo span:nth-child(5) {
+      animation-delay: .45s
+    }
+
+    @keyframes logoIn {
+      from {
+        opacity: 0;
+        transform: translateY(-14px)
+      }
+    }
+
+    #tag {
+      font-size: 18px;
+      opacity: .7;
+      margin: 18px 0 8px;
+      line-height: 1.6
+    }
+
+    #prog {
+      font-size: 18px;
+      opacity: .85;
+      margin-bottom: 20px
+    }
+
+    #lvlgrid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin: 0 6px 22px
+    }
+
+    #lvlgrid button {
+      padding: 14px 0;
+      font-size: 14px
+    }
+
+    #lvlgrid button.done {
+      background: rgba(var(--fgrgb), .16)
+    }
+
+    #lvlgrid button:disabled {
+      opacity: .3;
+      cursor: default;
+      box-shadow: none
+    }
+
+    #lvlgrid button:disabled:active {
+      background: transparent;
+      color: var(--fg)
+    }
+
+    /* ---- JOC ---- */
+    #hdr {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px
+    }
+
+    #lvlInfo {
+      font-size: 11px;
+      text-align: center;
+      line-height: 1.8;
+      flex: 1
+    }
+
+    #title {
+      font-size: 16px;
+      text-align: center;
+      margin: 6px 0 8px;
+      letter-spacing: 2px;
+      min-height: 20px;
+      text-shadow: 0 0 8px rgba(var(--fgrgb), .5);
+    }
+
+    #desc {
+      font-size: 20px;
+      text-align: center;
+      opacity: .75;
+      line-height: 1.4;
+      margin-bottom: 12px;
+      min-height: 26px
+    }
+
+    #screen {
+      border: 3px solid var(--fg);
+      min-height: 235px;
+      padding: 12px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      box-shadow: 0 0 16px rgba(var(--fgrgb), .22), inset 0 0 22px rgba(var(--fgrgb), .07);
+      background: rgba(var(--fgrgb), .025);
+    }
+
+    #screen canvas {
+      max-width: 100%
+    }
+
+    #screen>* {
+      animation: fade .35s backwards
+    }
+
+    .big {
+      font-size: 30px;
+      letter-spacing: 6px;
+      text-align: center;
+      margin: 14px 0;
+      line-height: 1.6;
+      word-break: break-all
+    }
+
+    .blink {
+      animation: bl 1s steps(2) infinite
+    }
+
+    @keyframes bl {
+      50% {
+        opacity: 0
+      }
+    }
+
+    .row {
+      font-size: 22px;
+      line-height: 1.8;
+      width: 100%
+    }
+
+    .rowc {
+      font-size: 22px;
+      line-height: 1.8;
+      text-align: center
+    }
+
+    .hint {
+      font-size: 16px;
+      line-height: 1.5;
+      opacity: .6;
+      margin-top: 12px;
+      text-align: center
+    }
+
+    .small {
+      font-size: 18px;
+      line-height: 1.6;
+      opacity: .8
+    }
+
+    .term {
+      white-space: pre-wrap;
+      font-size: 20px;
+      line-height: 1.8;
+      width: 100%;
+      text-align: left;
+      min-height: 130px
+    }
+
+    /* slots */
+    #slots {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin: 14px 0 10px;
+      min-height: 62px
+    }
+
+    .slot {
+      width: 50px;
+      height: 66px;
+      border: 3px solid var(--fg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      box-shadow: inset 0 0 8px rgba(var(--fgrgb), .12), 0 0 6px rgba(var(--fgrgb), .15);
+      transition: transform .1s;
+      text-shadow: 0 0 6px rgba(var(--fgrgb), .7), 0 0 12px rgba(var(--fgrgb), .3);
+      -webkit-font-smoothing: none;
+    }
+
+    .slot.fill {
+      animation: pop .18s
+    }
+
+    @keyframes pop {
+      50% {
+        transform: scale(1.18)
+      }
+    }
+
+    .slot.cur {
+      animation: curb .8s steps(2) infinite
+    }
+
+    @keyframes curb {
+      50% {
+        border-color: rgba(var(--fgrgb), .25)
+      }
+    }
+
+    /* keypad */
+    #keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px
+    }
+
+    .key {
+      padding: 22px 0;
+      font-size: 22px;
+      text-shadow: 0 0 6px rgba(var(--fgrgb), .7), 0 0 14px rgba(var(--fgrgb), .25)
+    }
+
+    .key.lit {
+      background: var(--fg);
+      color: #000;
+      text-shadow: none;
+      box-shadow: 0 0 22px rgba(var(--fgrgb), .8)
+    }
+
+    /* feedback */
+    .shake {
+      animation: shk .4s
+    }
+
+    @keyframes shk {
+
+      0%,
+      100% {
+        transform: translateX(0)
+      }
+
+      20% {
+        transform: translateX(-9px)
+      }
+
+      40% {
+        transform: translateX(8px)
+      }
+
+      60% {
+        transform: translateX(-6px)
+      }
+
+      80% {
+        transform: translateX(4px)
+      }
+    }
+
+    #flash {
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 22px;
+      line-height: 1.8;
+      padding: 20px;
+      letter-spacing: 3px
+    }
+
+    #flash.on {
+      display: flex
+    }
+
+    #flash.ok {
+      background: var(--fg);
+      color: #000;
+      text-shadow: none
+    }
+
+    #flash.err {
+      background: #000;
+      color: var(--fg);
+      box-shadow: inset 0 0 0 8px var(--fg)
+    }
+
+    /* mastermind */
+    #mmh {
+      width: 100%;
+      max-height: 118px;
+      overflow-y: auto;
+      margin-top: 8px;
+      border-top: 2px solid var(--fg);
+      padding-top: 6px
+    }
+
+    .mmrow {
+      font-size: 20px;
+      line-height: 1.8;
+      letter-spacing: 2px
+    }
+
+    /* puls */
+    #pulse {
+      width: 64px;
+      height: 64px;
+      border: 4px solid var(--fg);
+      margin: 18px auto;
+      transition: box-shadow .05s
+    }
+
+    #pulse.on {
+      background: var(--fg);
+      box-shadow: 0 0 30px rgba(var(--fgrgb), .9)
+    }
+
+    /* timer */
+    #tbar {
+      width: 100%;
+      height: 14px;
+      border: 2px solid var(--fg);
+      margin: 8px 0
+    }
+
+    #tfill {
+      height: 100%;
+      background: var(--fg);
+      width: 100%;
+      box-shadow: 0 0 10px rgba(var(--fgrgb), .6)
+    }
+
+    .panel {
+      border: 2px solid var(--fg);
+      padding: 10px;
+      margin: 5px 0;
+      width: 100%;
+      font-size: 20px;
+      line-height: 1.6
+    }
+
+    /* grid coords */
+    .cgrid {
+      display: grid;
+      grid-template-columns: repeat(5, 38px);
+      gap: 3px;
+      margin: 8px auto;
+      justify-content: center
+    }
+
+    .cgrid div {
+      width: 38px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px
+    }
+
+    .cgrid .lab {
+      opacity: .55;
+      font-size: 16px
+    }
+
+    .cgrid .cel {
+      border: 2px solid var(--fg)
+    }
+
+    /* legende */
+    .mgrid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px 18px;
+      font-size: 18px;
+      line-height: 1.6;
+      opacity: .7;
+      margin-top: 10px
+    }
+
+    /* win */
+    #win h1 {
+      font-size: 28px;
+      letter-spacing: 4px;
+      margin-bottom: 24px;
+      animation: winp 1.2s steps(2) infinite
+    }
+
+    @keyframes winp {
+      50% {
+        text-shadow: 0 0 18px rgba(var(--fgrgb), .9)
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="scan"></div>
+  <div id="beam"></div>
+  <div id="vig"></div>
+  <canvas id="fx"></canvas>
+  <div id="flash"></div>
+  <div id="boot"></div>
+  <div id="wrap">
+
+    <div id="menu">
+      <div id="logo"><span>C</span><span>I</span><span>F</span><span>R</span><span>U</span></div>
+      <div id="tag">SISTEM DE SECURITATE v4.0<br>SPARGE TOATE CELE 30 DE CODURI</div>
+      <div id="prog"></div>
+      <div id="lvlgrid"></div>
+      <button class="pix" id="btnReset">RESETEAZA PROGRESUL</button>
+    </div>
+
+    <div id="game" class="hidden">
+      <div id="hdr">
+        <button class="pix" id="btnMenu">MENIU</button>
+        <div id="lvlInfo"></div>
+        <button class="pix" id="btnSound">SND</button>
+      </div>
+      <div id="main">
+        <div id="left">
+          <div id="title"></div>
+          <div id="desc"></div>
+          <div id="screen"></div>
+        </div>
+        <div id="right">
+          <div id="slots"></div>
+          <div id="keypad"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="win" class="hidden">
+      <h1>SISTEM<br>COMPROMIS</h1>
+      <div class="row" style="text-align:center" id="stats"></div>
+      <br><br>
+      <button class="pix" id="btnAgain">JOACA DIN NOU</button>
+    </div>
+
+  </div>
+
+  <script>
+    /* ================= UTIL ================= */
+    const $ = s => document.querySelector(s);
+    const rnd = n => Math.floor(Math.random() * n);
+    const digs = n => { let s = ''; for (let i = 0; i < n; i++)s += rnd(10); return s };
+    const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1);[a[i], a[j]] = [a[j], a[i]] } return a };
+    const bin4 = d => (+d).toString(2).padStart(4, '0');
+
+    let timerIds = [], intIds = [], rafTags = [];
+    function later(fn, ms) { timerIds.push(setTimeout(fn, ms)) }
+    function every(fn, ms) { const id = setInterval(fn, ms); intIds.push(id); return id }
+    function raf(fn) { const tag = { on: true }; rafTags.push(tag); (function lp() { if (!tag.on) return; fn(); requestAnimationFrame(lp) })() }
+    function clearFX() { timerIds.forEach(clearTimeout); intIds.forEach(clearInterval); rafTags.forEach(t => t.on = false); timerIds = []; intIds = []; rafTags = [] }
+
+    const FG = '#3dff7c';
+    function pixFont(sz) { return sz + "px 'Press Start 2P', monospace" }
+    function glow(ctx, b = 8) { ctx.shadowColor = FG; ctx.shadowBlur = b }
+    function binLegend() {
+      let h = '<div class="mgrid">';
+      for (let i = 0; i < 10; i++)h += '<div>' + i + ' = ' + bin4(i) + '</div>';
+      return h + '</div>';
+    }
+
+    /* ================= SUNET ================= */
+    let AC = null, muted = false;
+    function tone(f, d = 0.07, v = 0.05, delay = 0, type = 'square') {
+      if (muted) return;
+      try {
+        AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+        const o = AC.createOscillator(), g = AC.createGain();
+        o.type = type; o.frequency.value = f; o.connect(g); g.connect(AC.destination);
+        const s = AC.currentTime + delay;
+        g.gain.setValueAtTime(v, s); g.gain.linearRampToValueAtTime(0, s + d);
+        o.start(s); o.stop(s + d + 0.02);
+      } catch (e) { }
+    }
+    const sKey = () => tone(660, 0.06, 0.06, 0, 'triangle');
+    const sErr = () => { tone(150, 0.16); tone(105, 0.22, 0.05, 0.15) };
+    const sOk = () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.09, 0.05, i * 0.09)) };
+    const sBlip = () => tone(880, 0.05, 0.04);
+    const sWin = () => { [392, 523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.14, 0.05, i * 0.12)) };
+
+    /* ================= STARE + SALVARE ================= */
+    const N = 30, SAVE_KEY = 'cifru_v4';
+    const state = { level: 0, unlocked: 0, attempts: Array(N).fill(0), input: [], password: '', elapsed: 0, levelStart: null };
+    function save() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify({ u: state.unlocked, a: state.attempts, e: state.elapsed })) } catch (e) { }
+    }
+    function load() {
+      try {
+        const d = JSON.parse(localStorage.getItem(SAVE_KEY));
+        if (d && Array.isArray(d.a) && d.a.length === N) {
+          state.unlocked = Math.min(d.u || 0, N);
+          state.attempts = d.a.map(x => +x || 0);
+          state.elapsed = +d.e || 0;
+        }
+      } catch (e) { }
+    }
+    function wipe() {
+      state.unlocked = 0; state.attempts = Array(N).fill(0); state.elapsed = 0; state.levelStart = null;
+      try { localStorage.removeItem(SAVE_KEY) } catch (e) { }
+    }
+
+    /* ================= GENERATOARE ================= */
+    function eqFor(d) {
+      const opts = [];
+      opts.push(() => { const b = 1 + rnd(9), a = d + b; return a + ' - ' + b });
+      opts.push(() => { const a = rnd(d + 1); return a + ' + ' + (d - a) });
+      const f = [];
+      for (let x = 2; x <= 9; x++)if (d % x === 0 && d / x >= 2 && d / x <= 9) f.push(x);
+      if (f.length) opts.push(() => { const x = f[rnd(f.length)]; return x + ' × ' + (d / x) });
+      return opts[rnd(opts.length)]();
+    }
+    function clueFor(d) {
+      const o = [];
+      { const a = rnd(d + 1); o.push(a + ' + ' + (d - a)) }
+      { const b = 1 + rnd(9); o.push((d + b) + ' - ' + b) }
+      if (d % 2 === 0 && d > 0) o.push('DUBLUL LUI ' + (d / 2));
+      if (d > 0 && d * 2 <= 18) o.push('JUMATATE DIN ' + (d * 2));
+      const sqx = { 1: 9, 4: 8, 5: 5, 6: 6, 9: 7 }[d];
+      if (sqx) o.push('ULTIMA CIFRA A LUI ' + sqx + '²');
+      const shp = { 3: 'TRIUNGHI', 4: 'PATRAT', 5: 'PENTAGON', 6: 'HEXAGON', 8: 'OCTOGON' }[d];
+      if (shp) o.push('LATURILE UNUI ' + shp);
+      return o[rnd(o.length)];
+    }
+    const hint = t => '<div class="hint">' + t + '</div>';
+    const MORSE = ['-----', '.----', '..---', '...--', '....-', '.....', '-....', '--...', '---..', '----.'];
+
+    /* ================= NIVELE ================= */
+    const LEVELS = [
+
+      /* 1 — TUTORIAL */
+      {
+        t: 'TUTORIAL', d: 'INTRODU CODUL AFISAT SI APASA OK',
+        setup(s) {
+          const p = digs(3);
+          s.innerHTML = '<div class="big blink">' + p + '</div>' + hint('TASTEAZA CIFRELE PE TASTATURA ↓<br>← STERGE · OK CONFIRMA');
+          return p;
+        }
+      },
+
+      /* 2 — ARITMETICA */
+      {
+        t: 'ARITMETICA', d: 'REZOLVA. PAROLA = REZULTATELE IN ORDINE',
+        setup(s) {
+          let p = '', h = '';
+          'ABCD'.split('').forEach(L => { const d = rnd(10); p += d; h += '<div class="rowc">' + L + ')&nbsp; ' + eqFor(d) + ' = ?</div>' });
+          s.innerHTML = h; return p;
+        }
+      },
+
+      /* 3 — SECVENTA */
+      {
+        t: 'SECVENTA', d: 'GASESTE REGULA SIRULUI',
+        setup(s) {
+          const st = 1 + rnd(9), df = 2 + rnd(7);
+          const t = [...Array(6)].map((_, i) => st + i * df);
+          s.innerHTML = '<div class="big">' + t.slice(0, 4).join(', ') + ', ?, ?</div>' + hint('PAROLA = URMATORII DOI TERMENI,<br>SCRISI UNUL DUPA ALTUL');
+          return '' + t[4] + t[5];
+        }
+      },
+
+      /* 4 — MEMORIE */
+      {
+        t: 'MEMORIE', d: 'CIFRELE APAR PE RAND. MEMOREAZA-LE',
+        setup(s) {
+          const p = digs(4);
+          s.innerHTML = '<div class="big" id="mf">█</div><button class="pix" id="rep">&gt; REDARE</button>' + hint('4 CIFRE, AFISATE O SINGURA DATA PE RAND');
+          const el = s.querySelector('#mf');
+          function play() {
+            el.textContent = '·';
+            p.split('').forEach((c, i) => {
+              later(() => { el.textContent = c; sBlip() }, 700 + i * 900);
+              later(() => { el.textContent = '·' }, 700 + i * 900 + 580);
+            });
+            later(() => { el.textContent = '????' }, 700 + p.length * 900);
+          }
+          s.querySelector('#rep').onclick = play;
+          play();
+          return p;
+        }
+      },
+
+      /* 5 — BINAR */
+      {
+        t: 'COD BINAR', d: 'CONVERTESTE FIECARE NUMAR IN ZECIMAL',
+        setup(s) {
+          const p = digs(4);
+          let h = '';
+          p.split('').forEach((d, i) => { h += '<div class="rowc">' + 'ABCD'[i] + ')&nbsp; ' + bin4(d) + '</div>' });
+          s.innerHTML = h + binLegend() + hint('BINAR → ZECIMAL · PAROLA = A B C D');
+          return p;
+        }
+      },
+
+      /* 6 — JACKPOT (NOU) */
+      {
+        t: 'JACKPOT', d: 'CITESTE COMBINATIA CASTIGATOARE',
+        setup(s) {
+          const r = [rnd(10), rnd(10), rnd(10)];
+          const p = r.join('') + String((r[0] + r[1] + r[2]) % 10);
+          s.innerHTML = '<canvas id="cv" width="300" height="180"></canvas><button class="pix" id="rep">&gt; ROTESTE DIN NOU</button>' + hint('PAROLA = CELE 3 CIFRE EXTRASE +<br>A 4-A = ULTIMA CIFRA A SUMEI LOR');
+          const cv = s.querySelector('#cv'), ctx = cv.getContext('2d');
+          let t0 = performance.now();
+          const stops = [1500, 2400, 3300];
+          s.querySelector('#rep').onclick = () => { t0 = performance.now(); sKey() };
+          raf(() => {
+            const el = performance.now() - t0;
+            ctx.clearRect(0, 0, 300, 180);
+            glow(ctx, 4);
+            ctx.strokeStyle = FG; ctx.fillStyle = FG;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.font = pixFont(10);
+            ctx.fillText('* JACKPOT *', 150, 14);
+            ctx.lineWidth = 3; ctx.strokeRect(12, 28, 276, 98);
+            for (let i = 0; i < 3; i++) {
+              const x = 27 + i * 85;
+              ctx.lineWidth = 2; ctx.strokeRect(x, 42, 70, 70);
+              ctx.font = pixFont(30);
+              if (el < stops[i]) {
+                ctx.globalAlpha = .6;
+                ctx.fillText(String(Math.floor(el / 55 + i * 4) % 10), x + 35, 78);
+                ctx.globalAlpha = 1;
+              } else {
+                glow(ctx, (el - stops[i] < 300) ? 14 : 4);
+                ctx.fillText(String(r[i]), x + 35, 78);
+                glow(ctx, 4);
+              }
+            }
+            if (el > stops[2] + 250 && Math.floor(el / 380) % 2 === 0) {
+              ctx.font = pixFont(12);
+              ctx.fillText('*** CASTIG ***', 150, 152);
+            }
+            ctx.shadowBlur = 0;
+          });
+          return p;
+        }
+      },
+
+      /* 7 — RADAR */
+      {
+        t: 'RADAR', d: 'CIFRELE APAR DOAR SUB FASCICUL',
+        setup(s) {
+          const p = digs(5);
+          s.innerHTML = '<canvas id="cv" width="260" height="260"></canvas>' + hint('CITESTE IN SENSUL ACELOR DE CEASORNIC,<br>INCEPAND DE LA ORA 12');
+          const cv = s.querySelector('#cv'), ctx = cv.getContext('2d');
+          const cx = 130, cy = 130, R = 108, rd = 78; let a = 0;
+          raf(() => {
+            a = (a + 0.024) % (Math.PI * 2);
+            ctx.clearRect(0, 0, 260, 260);
+            glow(ctx, 6);
+            ctx.strokeStyle = FG; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+            ctx.lineWidth = 1; ctx.globalAlpha = .35;
+            ctx.beginPath(); ctx.arc(cx, cy, R * 0.55, 0, Math.PI * 2); ctx.stroke();
+            ctx.globalAlpha = 1;
+            for (let k = 0; k < 10; k++) {
+              ctx.globalAlpha = (10 - k) / 26;
+              ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.moveTo(cx, cy);
+              ctx.lineTo(cx + Math.cos(a - k * 0.03) * R, cy + Math.sin(a - k * 0.03) * R); ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+            glow(ctx, 4);
+            ctx.font = pixFont(21); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = FG;
+            for (let i = 0; i < 5; i++) {
+              const ang = -Math.PI / 2 + i * (Math.PI * 2 / 5);
+              let df = Math.abs(((a - ang) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2));
+              df = Math.min(df, Math.PI * 2 - df);
+              const al = Math.max(0, 1 - df / 0.55);
+              if (al > 0.02) {
+                ctx.globalAlpha = al;
+                ctx.fillText(p[i], cx + Math.cos(ang) * rd, cy + Math.sin(ang) * rd);
+                ctx.globalAlpha = 1;
+              }
+            }
+            ctx.shadowBlur = 0;
+          });
+          return p;
+        }
+      },
+
+      /* 8 — CIFRU CEZAR */
+      {
+        t: 'CIFRU CEZAR', d: 'DECRIPTEAZA CODUL INTERCEPTAT',
+        setup(s) {
+          const p = digs(5), k = 1 + rnd(8);
+          const enc = p.split('').map(d => (+d + k) % 10).join('');
+          s.innerHTML = '<div class="rowc">COD INTERCEPTAT:</div><div class="big">' + enc + '</div><div class="rowc small">FIECARE CIFRA A FOST MARITA CU +' + k + '<br>(MODULO 10)</div>' + hint('INTRODU CODUL ORIGINAL');
+          return p;
+        }
+      },
+
+      /* 9 — GRILA LASER (NOU) */
+      {
+        t: 'GRILA LASER', d: 'CITESTE CIFRELE PRINTRE LASERE',
+        setup(s) {
+          const p = digs(5);
+          s.innerHTML = '<canvas id="cv" width="330" height="170"></canvas>' + hint('LASERELE ASCUND CIFRELE ·<br>PAROLA = DE LA STANGA LA DREAPTA');
+          const cv = s.querySelector('#cv'), ctx = cv.getContext('2d');
+          const bars = [{ x: 10, v: 1.5, w: 30 }, { x: 120, v: -1.05, w: 40 }, { x: 210, v: 2.1, w: 26 }, { x: 60, v: -1.7, w: 34 }];
+          raf(() => {
+            ctx.clearRect(0, 0, 330, 170);
+            glow(ctx, 4);
+            ctx.font = pixFont(24); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = FG;
+            for (let i = 0; i < 5; i++)ctx.fillText(p[i], 45 + i * 60, 86);
+            ctx.shadowBlur = 0;
+            bars.forEach(b => {
+              b.x += b.v;
+              if (b.x < 3 || b.x > 327 - b.w) b.v *= -1;
+              ctx.fillStyle = '#000';
+              ctx.fillRect(b.x, 5, b.w, 160);
+              glow(ctx, 12);
+              ctx.fillStyle = FG;
+              ctx.fillRect(b.x + b.w / 2 - 2, 5, 4, 160);
+              ctx.shadowBlur = 0;
+              ctx.globalAlpha = .3; ctx.strokeStyle = FG; ctx.lineWidth = 1;
+              ctx.strokeRect(b.x, 5, b.w, 160); ctx.globalAlpha = 1;
+            });
+            ctx.strokeStyle = FG; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 328, 168);
+          });
+          return p;
+        }
+      },
+
+      /* 10 — DIMENSIUNI */
+      {
+        t: 'DIMENSIUNI', d: 'CITESTE DE LA CEA MAI MARE LA CEA MAI MICA',
+        setup(s) {
+          const p = digs(5);
+          s.innerHTML = '<canvas id="cv" width="330" height="210"></canvas>' + hint('PAROLA = CIFRELE IN ORDINEA<br>DESCRESCATOARE A MARIMII');
+          const cv = s.querySelector('#cv'), ctx = cv.getContext('2d');
+          const sizes = [50, 41, 33, 26, 19];
+          const obs = p.split('').map((c, i) => ({
+            c, sz: sizes[i],
+            x: 35 + rnd(240), y: 40 + rnd(140),
+            vx: (Math.random() < .5 ? -1 : 1) * (0.4 + Math.random() * 0.7),
+            vy: (Math.random() < .5 ? -1 : 1) * (0.4 + Math.random() * 0.7)
+          }));
+          raf(() => {
+            ctx.clearRect(0, 0, 330, 210);
+            glow(ctx, 4);
+            ctx.fillStyle = FG; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            obs.forEach(o => {
+              o.x += o.vx; o.y += o.vy;
+              const m = o.sz * 0.6;
+              if (o.x < m || o.x > 330 - m) o.vx *= -1;
+              if (o.y < m || o.y > 210 - m) o.vy *= -1;
+              o.x = Math.max(m, Math.min(330 - m, o.x));
+              o.y = Math.max(m, Math.min(210 - m, o.y));
+              ctx.font = pixFont(o.sz);
+              ctx.fillText(o.c, o.x, o.y);
+            });
+            ctx.shadowBlur = 0;
+          });
+          return p;
+        }
+      },
+
+      /* 11 — MORSE */
+      {
+        t: 'COD MORSE', d: 'DECODEAZA SEMNALUL FOLOSIND TABELUL',
+        setup(s) {
+          const p = digs(4);
+          const code = p.split('').map(d => MORSE[+d]);
+          let leg = '<div class="mgrid">';
+          for (let i = 0; i < 10; i++)leg += '<div>' + i + ' &nbsp;' + MORSE[i] + '</div>';
+          leg += '</div>';
+          s.innerHTML = '<div class="rowc" id="mc" style="letter-spacing:3px;min-height:24px"></div>' + leg + hint('PAROLA = CELE 4 CIFRE TRANSMISE');
+          const el = s.querySelector('#mc');
+          code.forEach((g, i) => {
+            later(() => {
+              el.textContent = code.slice(0, i + 1).join(' / ');
+              sBlip();
+            }, 400 + i * 600);
+          });
+          return p;
+        }
+      },
+
+      /* 12 — SEMAFOR (NOU) */
+      {
+        t: 'SEMAFOR', d: 'NOTEAZA DOAR CIFRELE APARUTE PE VERDE',
+        setup(s) {
+          const p = digs(5);
+          s.innerHTML = '<canvas id="cv" width="300" height="190"></canvas>' + hint('IGNORA ROSU SI GALBEN ·<br>PAROLA = CELE 5 CIFRE DE PE VERDE');
+          const cv = s.querySelector('#cv'), ctx = cv.getContext('2d');
+          const segs = [];
+          p.split('').forEach(c => {
+            const nd = 1 + rnd(2);
+            for (let i = 0; i < nd; i++)segs.push({ col: rnd(2), d: rnd(10), ms: 950 });
+            segs.push({ col: 2, d: +c, ms: 1250 });
+          });
+          const total = segs.reduce((a, q) => a + q.ms, 0), pause = 1600;
+          const cols = ['#ff5a5a', '#ffd24a', FG];
+          raf(() => {
+            const el = performance.now() % (total + pause);
+            ctx.clearRect(0, 0, 300, 190);
+            let t = el, seg = null;
+            for (const q of segs) { if (t < q.ms) { seg = q; break } t -= q.ms }
+            ctx.strokeStyle = FG; ctx.lineWidth = 3;
+            glow(ctx, 4);
+            ctx.strokeRect(30, 15, 60, 160);
+            for (let i = 0; i < 3; i++) {
+              const y = 47 + i * 48;
+              ctx.beginPath(); ctx.arc(60, y, 17, 0, Math.PI * 2);
+              if (seg && seg.col === i) {
+                ctx.fillStyle = cols[i]; ctx.shadowColor = cols[i]; ctx.shadowBlur = 18;
+                ctx.fill();
+                glow(ctx, 4);
+              } else {
+                ctx.globalAlpha = .3; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1; ctx.lineWidth = 3;
+              }
+            }
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            if (seg) {
+              ctx.fillStyle = cols[seg.col]; ctx.shadowColor = cols[seg.col]; ctx.shadowBlur = 8;
+              ctx.font = pixFont(46);
+              ctx.fillText(String(seg.d), 205, 95);
+              glow(ctx, 4);
+            } else if (Math.floor(el / 350) % 2 === 0) {
+              ctx.fillStyle = FG; ctx.font = pixFont(10);
+              ctx.fillText('SE REIA...', 205, 95);
+            }
+            ctx.shadowBlur = 0;
+          });
+          return p;
+        }
+      },
+
+      /* 13 — INDICII */
+      {
+        t: 'INDICII', d: 'DEDUCE FIECARE CIFRA DIN INDICIU',
+        setup(s) {
+          const p = digs(5); let h = '';
+          p.split('').forEach((d, i) => { h += '<div class="row small">CIFRA ' + (i + 1) + ': ' + clueFor(+d) + '</div>' });
+          s.innerHTML = h + hint('PAROLA = CIFRELE 1-5 IN ORDINE');
+          return p;
+        }
+      },
+
+      /* 14 — SIMON */
+      {
+        t: 'SIMON', d: 'TASTATURA SE APRINDE. REPETA SECVENTA',
+        setup(s) {
+          const p = digs(5);
+          s.innerHTML = '<div class="big" id="sim">▼</div><button class="pix" id="rep">&gt; REDARE</button>' + hint('URMARESTE TASTELE CARE SE APRIND<br>SI INTRODU-LE IN ACEEASI ORDINE');
+          function lit(c) {
+            const b = document.querySelector('.key[data-k="' + c + '"]');
+            if (!b) return;
+            b.classList.add('lit'); sBlip();
+            later(() => b.classList.remove('lit'), 340);
+          }
+          function play() { p.split('').forEach((c, i) => later(() => lit(c), 600 + i * 680)) }
+          s.querySelector('#rep').onclick = play;
+          play();
+          return p;
+        }
+      },
+
+      /* 15 — ACVARIU (NOU) */
+      {
+        t: 'ACVARIU', d: 'URMARESTE PESTII CARE LUCESC PE RAND',
+        setup(s) {
+          const fish = [...Array(9)].map((_, i) => ({
+            d: rnd(10), x: rnd(330), y: 26 + i * 19,
+            v: (Math.random() < .5 ? -1 : 1) * (0.4 + Math.random() * 0.6), ph: Math.random() * 6
+          }));
+          const order = shuffle([...Array(9).keys()]).slice(0, 5);
+          const p = order.map(i => fish[i].d).join('');
+          s.innerHTML = '<canvas id="cv" width="330" height="200"></canvas>' + hint('PAROLA = CIFRELE PESTILOR CARE LUCESC,<br>IN ORDINEA IN CARE LUCESC');
+          const cv = s.querySelector('#cv'), ctx = cv.getContext('2d');
+          const bub = [...Array(10)].map(() => ({ x: rnd(330), y: rnd(200), v: 0.3 + Math.random() * 0.5 }));
+          const STEP = 1150, CYC = 5 * STEP + 1700;
+          raf(() => {
+            const now = performance.now(), el = now % CYC;
+            const gi = el < 5 * STEP ? Math.floor(el / STEP) : -1;
+            ctx.clearRect(0, 0, 330, 200);
+            ctx.strokeStyle = FG;
+            ctx.globalAlpha = .3; ctx.lineWidth = 1;
+            bub.forEach(b => { b.y -= b.v; if (b.y < 4) b.y = 200; ctx.beginPath(); ctx.arc(b.x, b.y, 2, 0, Math.PI * 2); ctx.stroke() });
+            ctx.globalAlpha = 1;
+            fish.forEach((f, i) => {
+              f.x += f.v;
+              if (f.x < -24) f.x = 354; if (f.x > 354) f.x = -24;
+              const y = f.y + Math.sin(now / 600 + f.ph) * 4;
+              const lit = gi >= 0 && order[gi] === i;
+              const dir = f.v < 0 ? -1 : 1;
+              glow(ctx, lit ? 16 : 3);
+              ctx.beginPath();
+              ctx.ellipse(f.x, y, 13, 8, 0, 0, Math.PI * 2);
+              ctx.moveTo(f.x - 13 * dir, y);
+              ctx.lineTo(f.x - 20 * dir, y - 6);
+              ctx.lineTo(f.x - 20 * dir, y + 6);
+              ctx.closePath();
+              if (lit) { ctx.fillStyle = FG; ctx.fill() }
+              else { ctx.lineWidth = 2; ctx.stroke() }
+              ctx.font = pixFont(10); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillStyle = lit ? '#000' : FG;
+              ctx.shadowBlur = lit ? 0 : 3;
+              ctx.fillText(f.d, f.x, y + 1);
+              ctx.fillStyle = FG;
+            });
+            ctx.shadowBlur = 0;
+            ctx.lineWidth = 2; ctx.strokeRect(1, 1, 328, 198);
+          });
+          return p;
+        }
+      },
+
+      /* 16 — COORDONATE */
+      {
+        t: 'COORDONATE', d: 'EXTRAGE CIFRELE DIN MATRICE',
+        setup(s) {
+          const g = [...Array(4)].map(() => [...Array(4)].map(() => rnd(10)));
+          const pos = [];
+          while (pos.length < 5) {
+            const c = rnd(4), r = rnd(4);
+            if (!pos.some(q => q[0] === c && q[1] === r)) pos.push([c, r]);
+          }
+          const p = pos.map(q => g[q[1]][q[0]]).join('');
+          let h = '<div class="cgrid"><div class="lab"></div>';
+          'ABCD'.split('').forEach(L => h += '<div class="lab">' + L + '</div>');
+          for (let r = 0; r < 4; r++) {
+            h += '<div class="lab">' + (r + 1) + '</div>';
+            for (let c = 0; c < 4; c++)h += '<div class="cel">' + g[r][c] + '</div>';
+          }
+          h += '</div>';
+          const seq = pos.map(q => 'ABCD'[q[0]] + (q[1] + 1)).join(' · ');
+          s.innerHTML = h + '<div class="rowc small">COD: ' + seq + '</div>' + hint('LITERA = COLOANA · CIFRA = RANDUL');
+          return p;
+        }
+      },
+
+      /* 17 — NUMARATOARE */
+      {
+        t: 'NUMARATOARE', d: 'NUMARA FIGURILE DE FIECARE TIP',
+        setup(s) {
+          const cnt = [...Array(4)].map(() => 2 + rnd(4));
+          const p = cnt.join('');
+          s.innerHTML = '<canvas id="cv" width="330" height="190"></canvas>' + hint('PAROLA = NR DE PATRATE, CERCURI,<br>TRIUNGHIURI, X — IN ACEASTA ORDINE');
+          const cv = s.querySelector('#cv'), ctx = cv.getContext('2d');
+          const obs = [];
+          cnt.forEach((n, t) => {
+            for (let i = 0; i < n; i++)obs.push({
+              t,
+              x: 20 + rnd(290), y: 20 + rnd(150),
+              vx: (Math.random() < .5 ? -1 : 1) * (0.25 + Math.random() * 0.45),
+              vy: (Math.random() < .5 ? -1 : 1) * (0.25 + Math.random() * 0.45)
+            });
+          });
+          raf(() => {
+            ctx.clearRect(0, 0, 330, 190);
+            glow(ctx, 5);
+            ctx.strokeStyle = FG; ctx.lineWidth = 2;
+            obs.forEach(o => {
+              o.x += o.vx; o.y += o.vy;
+              if (o.x < 12 || o.x > 318) o.vx *= -1;
+              if (o.y < 12 || o.y > 178) o.vy *= -1;
+              const x = o.x, y = o.y, r = 8;
+              ctx.beginPath();
+              if (o.t === 0) ctx.strokeRect(x - r, y - r, r * 2, r * 2);
+              else if (o.t === 1) { ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke() }
+              else if (o.t === 2) { ctx.moveTo(x, y - r); ctx.lineTo(x + r, y + r); ctx.lineTo(x - r, y + r); ctx.closePath(); ctx.stroke() }
+              else { ctx.moveTo(x - r, y - r); ctx.lineTo(x + r, y + r); ctx.moveTo(x + r, y - r); ctx.lineTo(x - r, y + r); ctx.stroke() }
+            });
+            ctx.shadowBlur = 0;
+          });
+          return p;
+        }
+      },
+
+      /* 18 — GLITCH (NOU) */
+      {
+        t: 'GLITCH', d: 'CIFRELE STABILE FORMEAZA PAROLA',
+        setup(s) {
+          const p = digs(5);
+          s.innerHTML = '<canvas id="cv" width="330" height="180"></canvas>' + hint('IGNORA CIFRELE CARE APAR SI DISPAR ·<br>CELE 5 STABILE, DE LA STANGA LA DREAPTA');
+          const cv = s.querySelector('#cv'), ctx = cv.getContext('2d');
+          let fakes = [];
+          raf(() => {
+            const now = performance.now();
+            ctx.clearRect(0, 0, 330, 180);
+            if (Math.random() < .25) {
+              ctx.globalAlpha = .12; ctx.fillStyle = FG;
+              ctx.fillRect(0, rnd(180), 330, 2 + rnd(5));
+              ctx.globalAlpha = 1;
+            }
+            glow(ctx, 4);
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = FG;
+            for (let i = 0; i < 5; i++) {
+              if (Math.random() < .03) continue;
+              const x = 45 + i * 60 + (Math.random() * 2 - 1), y = 92 + (Math.random() * 2 - 1);
+              ctx.font = pixFont(26);
+              ctx.globalAlpha = .3; ctx.fillText(p[i], x + 3, y); ctx.globalAlpha = 1;
+              ctx.fillText(p[i], x, y);
+            }
+            if (Math.random() < .09 && fakes.length < 4) {
+              fakes.push({
+                d: rnd(10), x: 25 + rnd(280),
+                y: rnd(2) ? 15 + rnd(48) : 122 + rnd(45),
+                sz: 13 + rnd(13), until: now + 130 + rnd(260)
+              });
+            }
+            fakes = fakes.filter(f => f.until > now);
+            fakes.forEach(f => {
+              ctx.globalAlpha = .25 + Math.random() * .6;
+              ctx.font = pixFont(f.sz);
+              ctx.fillText(f.d, f.x + (Math.random() * 4 - 2), f.y);
+              ctx.globalAlpha = 1;
+            });
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = FG; ctx.lineWidth = 2; ctx.strokeRect(1, 1, 328, 178);
+          });
+          return p;
+        }
+      },
+
+      /* 19 — FLUX */
+      {
+        t: 'FLUX DE DATE', d: 'EXTRAGE CIFRELE DIN FLUXUL DE TEXT',
+        setup(s) {
+          const p = digs(5);
+          const cons = 'BCDFGHJKLMNPRSTVWXZ';
+          let str = '';
+          p.split('').forEach(c => {
+            for (let i = 0; i < 4 + rnd(4); i++)str += cons[rnd(cons.length)];
+            str += c;
+          });
+          for (let i = 0; i < 5; i++)str += cons[rnd(cons.length)];
+          str += '   ';
+          s.innerHTML = '<canvas id="cv" width="330" height="90"></canvas>' + hint('PAROLA = CELE 5 CIFRE,<br>IN ORDINEA IN CARE APAR IN FLUX');
+          const cv = s.querySelector('#cv'), ctx = cv.getContext('2d');
+          let x = 330;
+          raf(() => {
+            ctx.clearRect(0, 0, 330, 90);
+            glow(ctx, 4);
+            ctx.font = pixFont(21); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = FG;
+            const w = ctx.measureText(str).width;
+            x -= 1.4;
+            if (x < -w) x += w;
+            ctx.fillText(str, x, 45);
+            ctx.fillText(str, x + w, 45);
+            ctx.strokeStyle = FG; ctx.lineWidth = 2;
+            ctx.strokeRect(1, 1, 328, 88);
+            ctx.shadowBlur = 0;
+          });
+          return p;
+        }
+      },
+
+      /* 20 — OGLINDA */
+      {
+        t: 'OGLINDA', d: 'ECRANUL ESTE INVERSAT. CITESTE CORECT',
+        setup(s) {
+          const p = digs(5);
+          s.innerHTML = '<canvas id="cv" width="330" height="130"></canvas>' + hint('TEXTUL E REFLECTAT IN OGLINDA ·<br>INTRODU CODUL REAL');
+          const cv = s.querySelector('#cv'), ctx = cv.getContext('2d');
+          let t = 0;
+          raf(() => {
+            t += 0.04;
+            ctx.clearRect(0, 0, 330, 130);
+            glow(ctx, 4);
+            ctx.save();
+            ctx.translate(330, 0); ctx.scale(-1, 1);
+            ctx.font = pixFont(30); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = FG;
+            ctx.fillText(p, 165, 65 + Math.sin(t) * 5);
+            ctx.restore();
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = FG; ctx.lineWidth = 2; ctx.globalAlpha = .4;
+            ctx.strokeRect(1, 1, 328, 128);
+            ctx.globalAlpha = 1;
+          });
+          return p;
+        }
+      },
+
+      /* 21 — INVADATORI (NOU) */
+      {
+        t: 'INVADATORI', d: 'APLICA REGULA PE FLOTA EXTRATERESTRA',
+        setup(s) {
+          const rules = [
+            ['CIFRELE PARE (0,2,4,6,8)', d => d % 2 === 0],
+            ['CIFRELE IMPARE (1,3,5,7,9)', d => d % 2 === 1],
+            ['CIFRELE MAI MARI DECAT 4', d => d > 4],
+            ['CIFRELE MAI MICI DECAT 5', d => d < 5]
+          ];
+          const rule = rules[rnd(4)];
+          const match = [], non = [];
+          for (let d = 0; d < 10; d++)(rule[1](d) ? match : non).push(d);
+          const cells = shuffle(
+            [...Array(5)].map(() => match[rnd(match.length)])
+              .concat([...Array(5)].map(() => non[rnd(non.length)]))
+          );
+          const p = cells.filter(d => rule[1](d)).join('');
+          s.innerHTML = '<div class="rowc small">REGULA: ' + rule[0] + '</div><canvas id="cv" width="330" height="180"></canvas>' + hint('PAROLA = CIFRELE CARE RESPECTA REGULA,<br>IN ORDINEA CITIRII (STANGA-DREAPTA, SUS-JOS)');
+          const cv = s.querySelector('#cv'), ctx = cv.getContext('2d');
+          raf(() => {
+            const now = performance.now();
+            const xo = Math.sin(now / 900) * 22, leg = Math.floor(now / 420) % 2;
+            ctx.clearRect(0, 0, 330, 180);
+            glow(ctx, 4);
+            ctx.fillStyle = FG;
+            cells.forEach((d, i) => {
+              const r = Math.floor(i / 5), c = i % 5;
+              const x = 45 + c * 60 + xo, y = 34 + r * 82;
+              ctx.fillRect(x - 10, y - 8, 20, 12);
+              ctx.fillRect(x - 14, y - 4, 4, 8); ctx.fillRect(x + 10, y - 4, 4, 8);
+              ctx.fillStyle = '#000';
+              ctx.fillRect(x - 6, y - 4, 4, 4); ctx.fillRect(x + 2, y - 4, 4, 4);
+              ctx.fillStyle = FG;
+              if (leg) { ctx.fillRect(x - 10, y + 4, 4, 6); ctx.fillRect(x + 6, y + 4, 4, 6) }
+              else { ctx.fillRect(x - 6, y + 4, 4, 6); ctx.fillRect(x + 2, y + 4, 4, 6) }
+              ctx.font = pixFont(15); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText(d, x, y + 28);
+            });
+            ctx.shadowBlur = 0;
+          });
+          return p;
+        }
+      },
+
+      /* 22 — MASTERMIND */
+      {
+        t: 'MASTERMIND', d: 'GHICESTE CODUL FOLOSIND FEEDBACK-UL', mm: true,
+        setup(s) {
+          const p = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4).join('');
+          s.innerHTML = '<div class="rowc">COD: 4 CIFRE DISTINCTE</div><div class="rowc small">▣ = CIFRA BUNA, POZITIE BUNA<br>□ = CIFRA BUNA, POZITIE GRESITA</div><div id="mmh"></div>';
+          return p;
+        }
+      },
+
+      /* 23 — CANTAR */
+      {
+        t: 'CANTAR', d: 'AFLA VALOAREA FIECARUI SIMBOL',
+        setup(s) {
+          const v = [...Array(4)].map(() => 1 + rnd(9));
+          const p = v.join('');
+          const L = ['X', 'Y', 'Z', 'W'];
+          const rows = [
+            L[0] + ' + ' + L[0] + ' = ' + (v[0] * 2),
+            L[0] + ' + ' + L[1] + ' = ' + (v[0] + v[1]),
+            L[1] + ' + ' + L[2] + ' = ' + (v[1] + v[2]),
+            L[2] + ' + ' + L[3] + ' = ' + (v[2] + v[3])
+          ];
+          s.innerHTML = rows.map((r, i) => '<div class="panel" id="cq' + i + '" style="opacity:0">' + r + '</div>').join('') + hint('PAROLA = X Y Z W (CIFRE 1-9)');
+          rows.forEach((_, i) => later(() => {
+            const el = s.querySelector('#cq' + i);
+            if (el) { el.style.transition = 'opacity .3s'; el.style.opacity = '1'; sBlip() }
+          }, 300 + i * 450));
+          return p;
+        }
+      },
+
+      /* 24 — RULETA (NOU) */
+      {
+        t: 'RULETA', d: 'MEMOREAZA CELE 4 EXTRAGERI',
+        setup(s) {
+          const p = digs(4);
+          s.innerHTML = '<canvas id="cv" width="260" height="250"></canvas>' + hint('PAROLA = NUMERELE LA CARE SE OPRESTE<br>ROATA SUB SAGEATA, IN ORDINE');
+          const cv = s.querySelector('#cv'), ctx = cv.getContext('2d');
+          const pt = []; let prev = 0;
+          for (let i = 0; i < 4; i++) {
+            const want = ((-(+p[i]) * 36) % 360 + 360) % 360;
+            const t = prev + 720 + ((want - (prev % 360)) + 360) % 360;
+            pt.push(t); prev = t;
+          }
+          const SPIN = 2300, HOLD = 1000, CYC = 4 * (SPIN + HOLD) + 1500;
+          const ease = u => 1 - Math.pow(1 - u, 3);
+          const cx = 130, cy = 140, R = 95;
+          let lastRes = -9;
+          raf(() => {
+            const el = performance.now() % CYC;
+            const seg = Math.floor(el / (SPIN + HOLD));
+            let rot, res = -1;
+            if (seg > 3) { rot = pt[3]; res = -2 }
+            else {
+              const lt = el - seg * (SPIN + HOLD), from = seg ? pt[seg - 1] : 0;
+              rot = lt < SPIN ? from + (pt[seg] - from) * ease(lt / SPIN) : pt[seg];
+              if (lt >= SPIN) res = seg;
+            }
+            if (res !== lastRes) { if (res >= 0) sBlip(); lastRes = res }
+            ctx.clearRect(0, 0, 260, 250);
+            glow(ctx, 4);
+            ctx.strokeStyle = FG; ctx.fillStyle = FG;
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+            ctx.lineWidth = 1; ctx.globalAlpha = .5;
+            for (let j = 0; j < 10; j++) {
+              const a = (rot + j * 36 - 90 - 18) * Math.PI / 180;
+              ctx.beginPath();
+              ctx.moveTo(cx + Math.cos(a) * 28, cy + Math.sin(a) * 28);
+              ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+              ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            for (let j = 0; j < 10; j++) {
+              const a = (rot + j * 36 - 90) * Math.PI / 180;
+              const top = res >= 0 && j === +p[res];
+              ctx.font = pixFont(top ? 17 : 12);
+              glow(ctx, top ? 12 : 4);
+              ctx.fillText(j, cx + Math.cos(a) * 70, cy + Math.sin(a) * 70);
+            }
+            glow(ctx, 6);
+            ctx.beginPath();
+            ctx.moveTo(cx - 10, 8); ctx.lineTo(cx + 10, 8); ctx.lineTo(cx, 26);
+            ctx.closePath(); ctx.fill();
+            ctx.font = pixFont(9);
+            if (res === -2) {
+              if (Math.floor(el / 350) % 2 === 0) ctx.fillText('SE REIA...', cx, cy);
+            } else {
+              ctx.fillText('EXTRAGEREA ' + (seg + 1) + '/4', cx, cy);
+            }
+            ctx.shadowBlur = 0;
+          });
+          return p;
+        }
+      },
+
+      /* 25 — PULS */
+      {
+        t: 'PULS', d: 'NUMARA CLIPIRILE PATRATULUI',
+        setup(s) {
+          const p = [...Array(4)].map(() => 1 + rnd(9)).join('');
+          s.innerHTML = '<div id="pulse"></div>' + hint('N CLIPIRI = CIFRA N · PAUZA LUNGA = CIFRA NOUA<br>PAUZA FOARTE LUNGA = SECVENTA SE REIA · CIFRE 1-9');
+          const el = s.querySelector('#pulse');
+          const seq = [];
+          p.split('').forEach(d => {
+            for (let i = 0; i < +d; i++) { seq.push([true, 190]); seq.push([false, 260]) }
+            seq.push([false, 1150]);
+          });
+          seq.push([false, 1900]);
+          function step(i) {
+            if (i >= seq.length) i = 0;
+            const [on, ms] = seq[i];
+            el.classList.toggle('on', on);
+            if (on) sBlip();
+            later(() => step(i + 1), ms);
+          }
+          later(() => step(0), 800);
+          return p;
+        }
+      },
+
+      /* 26 — CADRAN (NOU) */
+      {
+        t: 'CADRAN', d: 'RETINE UNDE SE OPRESTE ACUL SEIFULUI',
+        setup(s) {
+          const p = digs(4);
+          s.innerHTML = '<canvas id="cv" width="260" height="250"></canvas>' + hint('PAROLA = CELE 4 NUMERE LA CARE SE<br>OPRESTE ACUL, IN ORDINE');
+          const cv = s.querySelector('#cv'), ctx = cv.getContext('2d');
+          const pt = []; let prev = 0;
+          for (let i = 0; i < 4; i++) {
+            const want = ((+p[i]) * 36 - 90);
+            let t;
+            if (i % 2 === 0) t = prev + 360 + (((want - prev) % 360) + 360) % 360;
+            else t = prev - 360 - (((prev - want) % 360) + 360) % 360;
+            pt.push(t); prev = t;
+          }
+          const SPIN = 1800, HOLD = 950, CYC = 4 * (SPIN + HOLD) + 1400;
+          const ease = u => 1 - Math.pow(1 - u, 3);
+          const cx = 130, cy = 132, R = 92;
+          let lastRes = -9;
+          raf(() => {
+            const el = performance.now() % CYC;
+            const seg = Math.floor(el / (SPIN + HOLD));
+            let ang, res = -1;
+            if (seg > 3) { ang = pt[3]; res = -2 }
+            else {
+              const lt = el - seg * (SPIN + HOLD), from = seg ? pt[seg - 1] : -90;
+              ang = lt < SPIN ? from + (pt[seg] - from) * ease(lt / SPIN) : pt[seg];
+              if (lt >= SPIN) res = seg;
+            }
+            if (res !== lastRes) { if (res >= 0) sBlip(); lastRes = res }
+            ctx.clearRect(0, 0, 260, 250);
+            glow(ctx, 4);
+            ctx.strokeStyle = FG; ctx.fillStyle = FG;
+            ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
+            ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(cx, cy, R - 14, 0, Math.PI * 2); ctx.globalAlpha = .35; ctx.stroke(); ctx.globalAlpha = 1;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            for (let j = 0; j < 10; j++) {
+              const a = (j * 36 - 90) * Math.PI / 180;
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(cx + Math.cos(a) * (R - 6), cy + Math.sin(a) * (R - 6));
+              ctx.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+              ctx.stroke();
+              const top = res >= 0 && j === +p[res];
+              ctx.font = pixFont(top ? 16 : 11);
+              glow(ctx, top ? 12 : 4);
+              ctx.fillText(j, cx + Math.cos(a) * (R - 28), cy + Math.sin(a) * (R - 28));
+            }
+            const na = ang * Math.PI / 180;
+            glow(ctx, 8);
+            ctx.lineWidth = 4;
+            ctx.beginPath(); ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(na) * (R - 40), cy + Math.sin(na) * (R - 40));
+            ctx.stroke();
+            ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.font = pixFont(9);
+            if (res === -2) {
+              if (Math.floor(el / 350) % 2 === 0) ctx.fillText('SE REIA...', cx, 238);
+            } else {
+              ctx.fillText('OPRIREA ' + (seg + 1) + '/4', cx, 238);
+            }
+            ctx.shadowBlur = 0;
+          });
+          return p;
+        }
+      },
+
+      /* 27 — CADERE */
+      {
+        t: 'CADERE', d: 'IN CE ORDINE ATERIZEAZA CIFRELE?',
+        setup(s) {
+          const ds = digs(5).split('');
+          const vs = shuffle([0.55, 0.8, 1.1, 1.5, 2.0]);
+          const obs = ds.map((c, i) => ({ c, v: vs[i], x: 38 + i * 64 }));
+          const p = [...obs].sort((a, b) => b.v - a.v).map(o => o.c).join('');
+          s.innerHTML = '<canvas id="cv" width="330" height="220"></canvas>' + hint('PAROLA = CIFRELE IN ORDINEA<br>IN CARE ATING SOLUL');
+          const cv = s.querySelector('#cv'), ctx = cv.getContext('2d');
+          const floor = 192, H = 178;
+          const cycle = H / Math.min(...vs) / 60 * 1000 + 1700;
+          let start = performance.now();
+          raf(() => {
+            const el = (performance.now() - start) % cycle;
+            ctx.clearRect(0, 0, 330, 220);
+            glow(ctx, 4);
+            ctx.strokeStyle = FG; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(6, floor + 16); ctx.lineTo(324, floor + 16); ctx.stroke();
+            ctx.font = pixFont(24); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = FG;
+            obs.forEach(o => {
+              const y = Math.min(14 + el / 1000 * 60 * o.v, floor);
+              ctx.fillText(o.c, o.x, y);
+            });
+            ctx.shadowBlur = 0;
+          });
+          return p;
+        }
+      },
+
+      /* 28 — PINBALL (NOU) */
+      {
+        t: 'PINBALL', d: 'IN CE ORDINE SUNT LOVITE BARELE?',
+        setup(s) {
+          const W = 300, H = 210, BR = 16, SP = 2.6;
+          let bumps, traj, firsts, sx, sy, sa;
+          function run() {
+            let x = sx, y = sy, vx = Math.cos(sa) * SP, vy = Math.sin(sa) * SP;
+            const tr = [], seen = [], fh = [], allHits = [];
+            for (let st = 0; st < 7000; st++) {
+              x += vx; y += vy;
+              if (x < 8) { x = 8; vx = Math.abs(vx) }
+              if (x > W - 8) { x = W - 8; vx = -Math.abs(vx) }
+              if (y < 8) { y = 8; vy = Math.abs(vy) }
+              if (y > H - 8) { y = H - 8; vy = -Math.abs(vy) }
+              for (let bi = 0; bi < bumps.length; bi++) {
+                const b = bumps[bi];
+                const dx = x - b.x, dy = y - b.y, d2 = dx * dx + dy * dy, Rr = BR + 5;
+                if (d2 < Rr * Rr && d2 > 0.001) {
+                  const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+                  const dot = vx * nx + vy * ny;
+                  if (dot < 0) { vx -= 2 * dot * nx; vy -= 2 * dot * ny }
+                  x = b.x + nx * Rr; y = b.y + ny * Rr;
+                  allHits.push([st, bi]);
+                  if (!seen.includes(bi)) { seen.push(bi); fh.push([st, bi]) }
+                }
+              }
+              tr.push(x, y);
+              if (seen.length === 5) {
+                return { tr, fh, allHits, end: st };
+              }
+            }
+            return null;
+          }
+          let res = null;
+          for (let tries = 0; tries < 400 && !res; tries++) {
+            bumps = [];
+            let guard = 0;
+            while (bumps.length < 6 && guard < 900) {
+              guard++;
+              const b = { x: 40 + rnd(W - 80), y: 46 + rnd(H - 86), d: rnd(10) };
+              if (!bumps.some(q => (q.x - b.x) ** 2 + (q.y - b.y) ** 2 < (BR * 2 + 16) ** 2)) bumps.push(b);
+            }
+            if (bumps.length < 6) continue;
+            sx = W / 2; sy = 14; sa = (38 + rnd(105)) * Math.PI / 180;
+            res = run();
+          }
+          if (!res) {
+            bumps = [{ x: 60, y: 60, d: 1 }, { x: 150, y: 60, d: 2 }, { x: 240, y: 60, d: 3 }, { x: 60, y: 150, d: 4 }, { x: 150, y: 150, d: 5 }, { x: 240, y: 150, d: 6 }];
+            sx = W / 2; sy = 14; sa = Math.PI / 3;
+            res = run() || { tr: [sx, sy], fh: [[0, 0], [0, 1], [0, 2], [0, 3], [0, 4]], allHits: [], end: 0 };
+          }
+          traj = res.tr; firsts = res.fh;
+          const p = firsts.map(q => bumps[q[1]].d).join('');
+          s.innerHTML = '<canvas id="cv" width="300" height="210"></canvas>' + hint('PAROLA = CIFRELE PRIMELOR 5 BARE LOVITE ·<br>NUMARUL MIC ARATA ORDINEA');
+          const cv = s.querySelector('#cv'), ctx = cv.getContext('2d');
+          const steps = traj.length / 2, PAUSE = 85;
+          let idx = 0, wait = 0;
+          raf(() => {
+            if (idx >= steps - 1) {
+              wait++;
+              if (wait > PAUSE) { idx = 0; wait = 0 }
+            } else idx = Math.min(idx + 3, steps - 1);
+            const st = Math.floor(idx);
+            ctx.clearRect(0, 0, W, H);
+            glow(ctx, 4);
+            ctx.strokeStyle = FG; ctx.fillStyle = FG;
+            ctx.lineWidth = 3; ctx.strokeRect(1, 1, W - 2, H - 2);
+            bumps.forEach((b, bi) => {
+              const hot = res.allHits.some(q => q[1] === bi && st - q[0] >= 0 && st - q[0] < 28);
+              glow(ctx, hot ? 16 : 4);
+              ctx.beginPath(); ctx.arc(b.x, b.y, BR, 0, Math.PI * 2);
+              if (hot) { ctx.fillStyle = FG; ctx.fill(); ctx.fillStyle = '#000' }
+              else { ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = FG }
+              ctx.font = pixFont(13); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+              ctx.fillText(b.d, b.x, b.y + 1);
+              ctx.fillStyle = FG;
+              const fi = firsts.findIndex(q => q[1] === bi);
+              if (fi >= 0 && st >= firsts[fi][0]) {
+                glow(ctx, 3);
+                ctx.font = pixFont(8);
+                ctx.fillText('#' + (fi + 1), b.x, b.y - BR - 9);
+              }
+            });
+            glow(ctx, 8);
+            const bx = traj[st * 2], by = traj[st * 2 + 1];
+            ctx.beginPath(); ctx.arc(bx, by, 5, 0, Math.PI * 2); ctx.fill();
+            if (idx >= steps - 1 && Math.floor(wait / 14) % 2 === 0) {
+              ctx.font = pixFont(10); ctx.textAlign = 'center';
+              ctx.fillText('SE REIA...', W / 2, H - 16);
+            }
+            ctx.shadowBlur = 0;
+          });
+          return p;
+        }
+      },
+
+      /* 29 — TERMINAL (NOU) */
+      {
+        t: 'TERMINAL', d: 'DECODEAZA CHEILE DE ACCES',
+        setup(s) {
+          const p = digs(4);
+          const lines = [
+            '> CONECTARE NUCLEU...... OK',
+            '> CHEIA 1 [BIN]   ' + bin4(p[0]),
+            '> CHEIA 2 [ASCII] ' + (48 + (+p[1])),
+            '> CHEIA 3 [BIN]   ' + bin4(p[2]),
+            '> CHEIA 4 [ASCII] ' + (48 + (+p[3])),
+            '> INTRODU CHEILE 1-4_'
+          ];
+          s.innerHTML = '<div class="term" id="tm"></div>' + binLegend() + '<div class="rowc small">ASCII: CODURILE 48-57 = CIFRELE 0-9</div>';
+          const el = s.querySelector('#tm');
+          let li = 0, ci = 0, buf = '';
+          every(() => {
+            if (li >= lines.length) return;
+            buf += lines[li][ci]; ci++;
+            if (ci % 4 === 0) sKey();
+            if (ci >= lines[li].length) { buf += '\n'; li++; ci = 0 }
+            el.textContent = buf;
+          }, 28);
+          return p;
+        }
+      },
+
+      /* 30 — SEIF FINAL */
+      {
+        t: 'SEIF FINAL', d: 'TREI MODULE. UN SINGUR COD. 60 SECUNDE',
+        setup(s) {
+          const p = digs(6), k = 1 + rnd(8);
+          const d = p.split('').map(Number);
+          const e5 = (d[4] + k) % 10, e6 = (d[5] + k) % 10;
+          s.innerHTML =
+            '<div id="tbar"><div id="tfill"></div></div><div class="rowc small" id="tnum">60s</div>' +
+            '<div class="panel">MODUL A — CIFRELE 1-2<br>' + eqFor(d[0]) + ' = ? &nbsp;&nbsp; ' + eqFor(d[1]) + ' = ?</div>' +
+            '<div class="panel">MODUL B — CIFRELE 3-4<br>' + bin4(d[2]) + ' &nbsp;&nbsp; ' + bin4(d[3]) + '</div>' +
+            '<div class="panel">MODUL C — CIFRELE 5-6<br>COD: ' + e5 + '' + e6 + ' &nbsp;(CIFRAT CU +' + k + ' MOD 10)</div>' +
+            '<div class="rowc small">BIN: 0=0000 1=0001 2=0010 3=0011 4=0100<br>5=0101 6=0110 7=0111 8=1000 9=1001</div>';
+          let t = 60;
+          const fill = s.querySelector('#tfill'), num = s.querySelector('#tnum');
+          every(() => {
+            t--;
+            num.textContent = t + 's';
+            fill.style.width = Math.max(0, t / 60 * 100) + '%';
+            if (t === 10) sErr();
+            if (t <= 0) {
+              state.attempts[state.level]++;
+              save();
+              flashMsg('TIMP EXPIRAT', false);
+              sErr();
+              later(() => loadLevel(state.level), 1000);
+            }
+          }, 1000);
+          return p;
+        }
+      }
+    ];
+
+    /* ================= PARTICULE ================= */
+    const fx = $('#fx'), fctx = fx.getContext('2d');
+    function sizeFx() { fx.width = innerWidth; fx.height = innerHeight }
+    sizeFx(); addEventListener('resize', sizeFx);
+    
+    // Ambient matrix-like rain
+    const ambientPs = [...Array(40)].map(() => ({
+      x: Math.random() * innerWidth,
+      y: Math.random() * innerHeight,
+      v: 0.2 + Math.random() * 0.8,
+      s: 1 + Math.random() * 2
+    }));
+    
+    function drawAmbient() {
+      fctx.clearRect(0, 0, fx.width, fx.height);
+      fctx.fillStyle = FG;
+      fctx.globalAlpha = 0.15;
+      ambientPs.forEach(p => {
+        p.y += p.v;
+        if (p.y > fx.height) { p.y = 0; p.x = Math.random() * fx.width; }
+        fctx.fillRect(p.x, p.y, p.s, p.s * 3);
+      });
+      fctx.globalAlpha = 1;
+    }
+    
+    let ambientInt = setInterval(drawAmbient, 30);
+
+    function burst() {
+      clearInterval(ambientInt); // Pause ambient temporarily
+      const ps = [...Array(46)].map(() => {
+        const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * 5.5;
+        return { x: fx.width / 2, y: fx.height / 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp };
+      });
+      const t0 = performance.now();
+      (function lp() {
+        const dt = (performance.now() - t0) / 900;
+        fctx.clearRect(0, 0, fx.width, fx.height);
+        if (dt >= 1) {
+          ambientInt = setInterval(drawAmbient, 30);
+          return;
+        }
+        fctx.fillStyle = FG;
+        ps.forEach(q => {
+          q.x += q.vx; q.y += q.vy; q.vy += 0.06;
+          fctx.globalAlpha = Math.max(0, 1 - dt);
+          fctx.fillRect(q.x, q.y, 4, 4);
+        });
+        fctx.globalAlpha = 1;
+        requestAnimationFrame(lp);
+      })();
+    }
+
+    /* ================= UI ================= */
+    function reflow(el) { el.classList.remove('view'); void el.offsetWidth; el.classList.add('view') }
+    function flashMsg(txt, ok) {
+      const f = $('#flash');
+      f.textContent = txt;
+      f.className = 'on ' + (ok ? 'ok' : 'err');
+      later(() => { f.className = '' }, 900);
+    }
+    function buildSlots() {
+      const sl = $('#slots'); sl.innerHTML = '';
+      for (let i = 0; i < state.password.length; i++) {
+        const d = document.createElement('div');
+        d.className = 'slot';
+        sl.appendChild(d);
+      }
+      renderSlots();
+    }
+    function renderSlots() {
+      document.querySelectorAll('.slot').forEach((s, i) => {
+        const v = state.input[i] !== undefined ? state.input[i] : '';
+        if (v && s.textContent !== v) s.classList.add('fill');
+        else if (!v) s.classList.remove('fill');
+        s.textContent = v;
+        s.classList.toggle('cur', i === state.input.length);
+      });
+    }
+    function updateHdr() {
+      $('#lvlInfo').innerHTML = 'NIVEL ' + (state.level + 1) + '/' + N + '<br>INCERCARI: ' + state.attempts[state.level];
+    }
+    function buildKeypad() {
+      const kp = $('#keypad'); kp.innerHTML = '';
+      ['1', '2', '3', '4', '5', '6', '7', '8', '9', '←', '0', 'OK'].forEach(k => {
+        const b = document.createElement('button');
+        b.className = 'key'; b.textContent = k;
+        b.dataset.k = k;
+        kp.appendChild(b);
+      });
+      kp.onclick = e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        b.blur();
+        press(b.dataset.k);
+      };
+    }
+    function press(k) {
+      if (k === '←') { state.input.pop(); sKey(); renderSlots(); return }
+      if (k === 'OK') { check(); return }
+      if (state.input.length < state.password.length) {
+        state.input.push(k); sKey(); renderSlots();
+      }
+    }
+    function typeTitle(txt) {
+      const el = $('#title'); el.textContent = '';
+      txt.split('').forEach((c, i) => later(() => { el.textContent += c }, i * 28));
+    }
+    function loadLevel(i) {
+      clearFX();
+      state.level = i;
+      state.input = [];
+      state.levelStart = Date.now();
+      const L = LEVELS[i];
+      typeTitle('▒ ' + L.t + ' ▒');
+      $('#desc').textContent = L.d;
+      const sc = $('#screen'); sc.innerHTML = '';
+      state.password = L.setup(sc);
+      buildSlots();
+      updateHdr();
+      $('#menu').classList.add('hidden');
+      $('#win').classList.add('hidden');
+      $('#game').classList.remove('hidden');
+      reflow($('#game'));
+    }
+    function check() {
+      const g = state.input.join('');
+      if (g.length < state.password.length) {
+        $('#slots').classList.add('shake');
+        later(() => $('#slots').classList.remove('shake'), 420);
+        sErr(); return;
+      }
+      
+      $('#slots').style.opacity = 0.5;
+      document.querySelectorAll('.key').forEach(b => b.disabled = true);
+      sBlip();
+      
+      setTimeout(() => {
+        $('#slots').style.opacity = 1;
+        document.querySelectorAll('.key').forEach(b => b.disabled = false);
+        if (g === state.password) { success(); return }
+        if (LEVELS[state.level].mm) { mmFeedback(g); return }
+        fail();
+      }, 400);
+    }
+    function fail() {
+      state.attempts[state.level]++;
+      save();
+      updateHdr();
+      state.input = []; renderSlots();
+      $('#screen').classList.add('shake');
+      later(() => $('#screen').classList.remove('shake'), 420);
+      flashMsg('ACCES RESPINS', false);
+      sErr();
+    }
+    function success() {
+      clearFX();
+      sOk();
+      burst();
+      flashMsg('ACCES PERMIS', true);
+      if (state.levelStart) state.elapsed += (Date.now() - state.levelStart) / 1000;
+      state.unlocked = Math.max(state.unlocked, state.level + 1);
+      save();
+      later(() => {
+        if (state.level + 1 >= N) showWin();
+        else loadLevel(state.level + 1);
+      }, 1000);
+    }
+    function mmFeedback(g) {
+      const p = state.password;
+      let e = 0; const pc = {}, gc = {};
+      for (let i = 0; i < 4; i++) {
+        if (g[i] === p[i]) e++;
+        else { pc[p[i]] = (pc[p[i]] || 0) + 1; gc[g[i]] = (gc[g[i]] || 0) + 1 }
+      }
+      let pa = 0;
+      for (const k in gc) pa += Math.min(gc[k], pc[k] || 0);
+      state.attempts[state.level]++;
+      save();
+      updateHdr();
+      const h = $('#mmh');
+      if (h) {
+        const r = document.createElement('div');
+        r.className = 'mmrow';
+        r.innerHTML = g + ' → ▣×' + e + ' □×' + pa;
+        h.prepend(r);
+      }
+      state.input = []; renderSlots();
+      sBlip();
+    }
+    function showWin() {
+      clearFX();
+      sWin();
+      $('#game').classList.add('hidden');
+      const tot = state.attempts.reduce((a, b) => a + b, 0);
+      const sec = Math.floor(state.elapsed);
+      const mm = String(Math.floor(sec / 60)).padStart(2, '0');
+      const ss = String(sec % 60).padStart(2, '0');
+      $('#stats').innerHTML = 'NIVELE SPARTE: ' + N + '/' + N + '<br><br>INCERCARI ESUATE: ' + tot + '<br><br>TIMP TOTAL: ' + mm + ':' + ss;
+      $('#win').classList.remove('hidden');
+      reflow($('#win'));
+    }
+    function buildMenu() {
+      const g = $('#lvlgrid'); g.innerHTML = '';
+      for (let i = 0; i < N; i++) {
+        const b = document.createElement('button');
+        if (i <= state.unlocked) {
+          b.textContent = i + 1;
+          if (i < state.unlocked) b.className = 'done';
+          b.onclick = () => loadLevel(i);
+        } else {
+          b.textContent = '▒';
+          b.disabled = true;
+        }
+        g.appendChild(b);
+      }
+      $('#prog').textContent = 'PROGRES: ' + Math.min(state.unlocked, N) + '/' + N;
+    }
+    function showMenu() {
+      clearFX();
+      buildMenu();
+      $('#game').classList.add('hidden');
+      $('#win').classList.add('hidden');
+      $('#menu').classList.remove('hidden');
+      reflow($('#menu'));
+    }
+
+    /* ================= BOOT ================= */
+    function bootSeq() {
+      const b = $('#boot');
+      const lines = ['CIFRU v4.0', 'INITIALIZARE MODULE........ OK', 'SCANARE MEMORIE........... OK', 'CRIPTARE ACTIVA........... OK', 'SISTEM PREGATIT_'];
+      let h = '';
+      lines.forEach((l, i) => later(() => {
+        h += l + '<br>';
+        b.innerHTML = h;
+        sBlip();
+      }, 200 + i * 380));
+      const close = () => { b.style.transition = 'opacity .4s'; b.style.opacity = '0'; later(() => b.remove(), 420) };
+      later(close, 200 + lines.length * 380 + 500);
+      b.onclick = close;
+    }
+
+    /* ================= EVENIMENTE ================= */
+    $('#btnMenu').onclick = showMenu;
+    $('#btnSound').onclick = function () { muted = !muted; this.textContent = muted ? 'MUT' : 'SND'; this.blur() };
+    $('#btnReset').onclick = function () {
+      this.blur();
+      if (confirm('STERGI TOT PROGRESUL?')) { wipe(); buildMenu() }
+    };
+    $('#btnAgain').onclick = () => { wipe(); showMenu() };
+    document.addEventListener('keydown', e => {
+      if ($('#game').classList.contains('hidden')) return;
+      if (e.key >= '0' && e.key <= '9') press(e.key);
+      else if (e.key === 'Backspace') { e.preventDefault(); press('←') }
+      else if (e.key === 'Enter') { e.preventDefault(); press('OK') }
+      else if (e.key === 'Escape') showMenu();
+    });
+
+    load();
+    buildKeypad();
+    showMenu();
+    bootSeq();
+  </script>
+</body>
+
+</html>
